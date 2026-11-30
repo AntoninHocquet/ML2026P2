@@ -32,7 +32,7 @@ import data as clay_data
 from models import get_default_models
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PROCESSED_DIR = REPO_ROOT / "research" / "clay-activation-r3"
+DATA_DIR = REPO_ROOT / "data"
 SPLITS = ("grouped", "random", "loso")
 N_SPLITS = 5
 
@@ -76,7 +76,7 @@ def run(datasets, feature_sets, splits, n_repeats):
     models = get_default_models()
     rows = []
     for kind in datasets:
-        base = clay_data.load_dataset(PROCESSED_DIR, kind)
+        base = clay_data.load_dataset(DATA_DIR, kind)
         for fs in feature_sets:
             df, cols = clay_data.add_missing_indicators(base, clay_data.feature_list(kind, fs))
             X, y = df[cols], df[clay_data.TARGET].to_numpy()

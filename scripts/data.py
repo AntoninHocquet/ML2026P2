@@ -5,7 +5,7 @@
 
 Example:
     from data import load_dataset, feature_list, add_missing_indicators, make_imputer, TARGET
-    df = load_dataset("research/clay-activation-r3", "mechanical")
+    df = load_dataset("data", "mechanical")
     df, cols = add_missing_indicators(df, feature_list("mechanical", "process+mineralogy"))
     pipe = Pipeline([("impute", make_imputer()), ("ols", LinearRegression())])
     pipe.fit(df[cols], df[TARGET])

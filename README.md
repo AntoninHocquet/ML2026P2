@@ -10,9 +10,9 @@ Two ready-to-use tables, one per activation route. Each row is **one activated s
 
 | File | Rows | Distinct clays | Sources | Scope |
 | :--- | :---: | :---: | :---: | :--- |
-| [`research/clay-activation-r3/calcination_dataset.csv`](research/clay-activation-r3/calcination_dataset.csv) | 111 | 79 | 21 | Calcination with a dwell (static lab furnaces, one pilot rotary kiln), 400–1050 °C, air cooling. No flash calcination. |
-| [`research/clay-activation-r3/mechanical_dataset.csv`](research/clay-activation-r3/mechanical_dataset.csv) | 142 | 28 | 17 | Laboratory planetary ball milling (Retsch PM100/PM400, Fritsch P6), clay milled alone. |
-| [`research/clay-activation-r3/datapoint_sources.csv`](research/clay-activation-r3/datapoint_sources.csv) | 38 | — | 27 | List of sources: `dataset`, `reference` (author, year), `url` (DOI or link). Linked to the datasets by `reference`. |
+| [`data/calcination_dataset.csv`](data/calcination_dataset.csv) | 111 | 79 | 21 | Calcination with a dwell (static lab furnaces, one pilot rotary kiln), 400–1050 °C, air cooling. No flash calcination. |
+| [`data/mechanical_dataset.csv`](data/mechanical_dataset.csv) | 142 | 28 | 17 | Laboratory planetary ball milling (Retsch PM100/PM400, Fritsch P6), clay milled alone. |
+| [`data/datapoint_sources.csv`](data/datapoint_sources.csv) | 38 | — | 27 | List of sources: `dataset`, `reference` (author, year), `url` (DOI or link). Linked to the datasets by `reference`. |
 
 Every column of the raw compilation that is not used, and why (with numbers), is explained in [`notebooks/excluded_columns.ipynb`](notebooks/excluded_columns.ipynb). The raw compilation and build script are in the git history (tag `pre-cleanup`).
 
