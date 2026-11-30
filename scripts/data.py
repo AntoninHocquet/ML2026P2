@@ -1,11 +1,11 @@
 """What this module does:
-  - load a processed dataset (calcination or mechanical);
+  - load a final dataset (calcination or mechanical);
   - add engineered process features (log terms, centred temperature and its square, TEA flag);
   - add missingness indicators for the chosen columns, one per distinct missingness pattern.
 
 Example:
     from data import load_dataset, feature_list, add_missing_indicators, make_imputer, TARGET
-    df = load_dataset("research/clay-activation-r3/processed", "mechanical")
+    df = load_dataset("research/clay-activation-r3", "mechanical")
     df, cols = add_missing_indicators(df, feature_list("mechanical", "process+mineralogy"))
     pipe = Pipeline([("impute", make_imputer()), ("ols", LinearRegression())])
     pipe.fit(df[cols], df[TARGET])
@@ -24,7 +24,7 @@ KINDS = ("calcination", "mechanical")
 FEATURE_SETS = ("process", "process+mineralogy", "all")
 
 MINERALOGY = ["kaolinite_pct", "illite_mica_pct", "quartz_pct", "calcite_pct"]
-OXIDES = ["sio2_pct", "al2o3_pct", "fe2o3_pct", "cao_pct", "mgo_pct", "k2o_pct", "loi_pct"]
+OXIDES = ["sio2_pct", "al2o3_pct", "fe2o3_pct", "cao_pct", "mgo_pct", "k2o_pct", "na2o_pct", "loi_pct"]
 
 PROCESS = {
     "calcination": ["temp_c_centered_100", "temp_c_centered_100_sq", "log_dwell_min"],

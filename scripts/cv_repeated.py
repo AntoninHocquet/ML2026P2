@@ -32,7 +32,7 @@ import data as clay_data
 from cv_grouped_by_clay import get_default_models
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PROCESSED_DIR = REPO_ROOT / "research" / "clay-activation-r3" / "processed"
+PROCESSED_DIR = REPO_ROOT / "research" / "clay-activation-r3"
 SPLITS = ("grouped", "random", "loso")
 N_SPLITS = 5
 

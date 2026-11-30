@@ -1,0 +1,39 @@
+dataset,reference,url
+calcination,Alvarez-Coscojuela et al. (2025) / Zhao et al. (2025) if noted,https://doi.org/10.1016/j.conbuildmat.2025.142848
+calcination,Avci et al. (2026),https://doi.org/10.1016/j.clay.2025.108085
+calcination,"Callender (2026), University of Texas at Austin MSc thesis",
+calcination,Dhandapani et al. (2023),https://doi.org/10.1617/s11527-023-02260-3
+calcination,Koufany et al. (2025),https://doi.org/10.1016/j.cemconcomp.2025.106166
+calcination,Koutsouradi (2024),https://orbit.dtu.dk/en/publications/clay-calcination-process-impact-on-the-physicochemical-properties/
+calcination,Marco-Gibert et al. (2026),https://doi.org/10.1016/j.clay.2026.108284
+calcination,"Marsh et al. (2023), 16th ICCC, Bangkok",https://par.nsf.gov/servlets/purl/10470107
+calcination,Marsh et al. (2024) - kaolinitic clays,https://doi.org/10.1039/D4TA02545H
+calcination,Marsh et al. (2024) - montmorillonite,https://doi.org/10.1016/j.cemconres.2024.107546
+calcination,Mañosa et al. (2025),https://doi.org/10.1016/j.conbuildmat.2025.142182
+calcination,Muzenda et al. (2025),https://doi.org/10.1016/j.conbuildmat.2025.141703
+calcination,Müller et al. (2026),https://doi.org/10.1002/cepa.70839
+calcination,Panzer et al. (2024),https://doi.org/10.1016/j.conbuildmat.2024.137800
+calcination,"Plusquellec et al. (2023), 16th ICCC, Bangkok, conference paper D0011",https://www.researchgate.net/publication/374743537
+calcination,Ruckes et al. (2026),https://doi.org/10.1016/j.clay.2025.108111
+calcination,Tole et al. (2026),https://doi.org/10.1016/j.cemconres.2026.108211
+calcination,Vallina et al. (2026),https://doi.org/10.1002/cepa.70860
+calcination,"Xu, Marsh, Dhar & Scrivener (2026)",https://doi.org/10.1038/s44172-026-00776-4
+calcination,Zhao et al. (2025),https://doi.org/10.1016/j.clay.2025.107950
+calcination,Zunino & Scrivener (2024),https://doi.org/10.1016/j.cemconcomp.2023.105380
+mechanical,Alvarez-Coscojuela et al. (2025) / Zhao et al. (2025) if noted,https://doi.org/10.1016/j.conbuildmat.2025.142848
+mechanical,"Callender (2026), University of Texas at Austin MSc thesis",
+mechanical,Cipriano et al. (2026),https://doi.org/10.1002/cepa.70847
+mechanical,Marco-Gibert et al. (2026),https://doi.org/10.1016/j.clay.2026.108284
+mechanical,Marsh et al. (2024) - kaolin,https://doi.org/10.1039/D4TA02545H
+mechanical,Marsh et al. (2024) - montmorillonite,https://doi.org/10.1016/j.cemconres.2024.107546
+mechanical,"Marsh, Krishnan, Rahmon, Bernal & Ke (2026)",https://doi.org/10.1039/d5mr00088b
+mechanical,Mañosa et al. (2024),https://doi.org/10.1016/j.jobe.2024.110748
+mechanical,"Mañosa et al. (2024), Applied Clay Science",https://doi.org/10.1016/j.clay.2024.107266
+mechanical,"Mañosa et al. (2024), Materials 17, 4651",https://doi.org/10.3390/ma17184651
+mechanical,Mañosa et al. (2025),https://doi.org/10.1016/j.conbuildmat.2025.142182
+mechanical,Muzenda et al. (2025),https://doi.org/10.1016/j.conbuildmat.2025.141703
+mechanical,"Plusquellec et al. (2023), 16th ICCC, Bangkok, conference paper D0011",https://www.researchgate.net/publication/374743537
+mechanical,Ruckes et al. (2026),https://doi.org/10.1016/j.clay.2025.108111
+mechanical,Vallina et al. (2026),https://doi.org/10.1002/cepa.70860
+mechanical,"Xu, Marsh, Dhar & Scrivener (2026)",https://doi.org/10.1038/s44172-026-00776-4
+mechanical,Zeidler & Schmidt-Döhl (2026),https://doi.org/10.1002/cepa.70974

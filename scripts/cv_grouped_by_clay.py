@@ -42,7 +42,7 @@ except ImportError:
     import data as clay_data
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PROCESSED_DIR = REPO_ROOT / "research" / "clay-activation-r3" / "processed"
+PROCESSED_DIR = REPO_ROOT / "research" / "clay-activation-r3"
 
 
 def _rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
