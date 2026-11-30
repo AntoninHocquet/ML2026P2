@@ -12,7 +12,7 @@ Approche recommandée (sans fuite de données entre argiles) :
 
 Utilisation en ligne de commande :
     python scripts/cv_grouped_by_clay.py
-    python scripts/cv_grouped_by_clay.py --n-splits 5
+    python scripts/cv_grouped_by_clay.py --n-splits 5 --feature-set process+mineralogy
     python scripts/cv_grouped_by_clay.py --dataset calcination --loso
 
 Utilisation comme module dans vos propres scripts :
@@ -30,22 +30,19 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GridSearchCV, GroupKFold, LeaveOneGroupOut
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+try:
+    from scripts import data as clay_data
+except ImportError:
+    import data as clay_data
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED_DIR = REPO_ROOT / "research" / "clay-activation-r3" / "processed"
-DATASETS = {
-    "calcination": PROCESSED_DIR / "calcination_dataset.csv",
-    "mechanical": PROCESSED_DIR / "mechanical_dataset.csv",
-}
-
-META_COLS = ["sample_id", "parent_clay_id", "reference"]
-TARGET_COL = "r3_heat_7d_j_per_g"
 
 
 def _rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
@@ -54,14 +51,19 @@ def _rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def load_dataset(
-    path: str | Path,
-    group_col: str = "parent_clay_id",
+    kind: str,
+    feature_set: str = "all",
+    group_col: str = clay_data.CLAY,
+    processed_dir: str | Path = PROCESSED_DIR,
+    include_missing_indicators: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarray]:
-    """Charge un dataset modélisation et sépare X, y et les groupes de CV."""
-    df = pd.read_csv(path)
-    feature_cols = [c for c in df.columns if c not in META_COLS + [TARGET_COL]]
-    X = df[feature_cols].copy()
-    y = df[TARGET_COL].to_numpy(dtype=float)
+    """Charge un dataset via `data.py` (features procédé + indicateurs de manque)."""
+    df = clay_data.load_dataset(processed_dir, kind)
+    cols = clay_data.feature_list(kind, feature_set)
+    if include_missing_indicators:
+        df, cols = clay_data.add_missing_indicators(df, cols)
+    X = df[cols].copy()
+    y = df[clay_data.TARGET].to_numpy(dtype=float)
     groups = df[group_col].astype(str).to_numpy()
     return df, X, y, groups
 
@@ -176,12 +178,12 @@ def get_default_models() -> dict[str, Any]:
     return {
         "Dummy (mean)": DummyRegressor(strategy="mean"),
         "Ridge": Pipeline([
-            ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
+            ("imputer", clay_data.make_imputer()),
             ("scaler", StandardScaler()),
             ("model", Ridge(alpha=10.0)),
         ]),
         "RandomForest": Pipeline([
-            ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
+            ("imputer", clay_data.make_imputer()),
             ("model", RandomForestRegressor(n_estimators=300, random_state=42, n_jobs=-1)),
         ]),
         "HistGradientBoosting": HistGradientBoostingRegressor(
@@ -196,13 +198,17 @@ def get_default_models() -> dict[str, Any]:
 
 def run_benchmark(
     dataset_name: str,
-    dataset_path: Path,
+    feature_set: str = "all",
     n_splits: int = 5,
-    group_col: str = "parent_clay_id",
+    group_col: str = clay_data.CLAY,
     use_loso: bool = False,
 ) -> pd.DataFrame:
     """Exécute la CV groupée sur les modèles de référence et affiche le bilan."""
-    df, X, y, groups = load_dataset(dataset_path, group_col=group_col)
+    df, X, y, groups = load_dataset(
+        kind=dataset_name,
+        feature_set=feature_set,
+        group_col=group_col,
+    )
     scheme = (
         f"LeaveOneGroupOut sur `{group_col}` ({len(np.unique(groups))} groupes)"
         if use_loso
@@ -210,11 +216,14 @@ def run_benchmark(
     )
 
     print("=" * 84)
-    print(f"[CV GROUPÉE] Dataset: {dataset_name} ({len(df)} lignes, {X.shape[1]} features)")
+    print(
+        f"[CV GROUPÉE] Dataset: {dataset_name} | features: {feature_set} "
+        f"({len(df)} lignes, {X.shape[1]} colonnes)"
+    )
     print(f"Stratégie : {scheme} | Fuite de groupe : 0 % (garanti par assert)")
     print("=" * 84)
 
-    marsh_mask = df["parent_clay_id"].astype(str).str.startswith("Marsh-Marsh26_").to_numpy()
+    marsh_mask = df[clay_data.CLAY].astype(str).str.startswith("Marsh-Marsh26_").to_numpy()
     has_marsh = bool(marsh_mask.any())
 
     rows = []
@@ -248,9 +257,15 @@ def main() -> None:
     )
     parser.add_argument(
         "--dataset",
-        choices=["all", "calcination", "mechanical"],
+        choices=["all", *clay_data.KINDS],
         default="all",
         help="Dataset à évaluer (défaut: all).",
+    )
+    parser.add_argument(
+        "--feature-set",
+        choices=list(clay_data.FEATURE_SETS),
+        default="all",
+        help="Jeu de variables défini dans data.py (défaut: all).",
     )
     parser.add_argument(
         "--n-splits",
@@ -260,8 +275,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--group-col",
-        choices=["parent_clay_id", "reference"],
-        default="parent_clay_id",
+        choices=[clay_data.CLAY, clay_data.SOURCE],
+        default=clay_data.CLAY,
         help="Colonne de groupement (défaut: parent_clay_id).",
     )
     parser.add_argument(
@@ -271,13 +286,13 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    group_col = "reference" if args.loso else args.group_col
-    selected = list(DATASETS.items()) if args.dataset == "all" else [(args.dataset, DATASETS[args.dataset])]
+    group_col = clay_data.SOURCE if args.loso else args.group_col
+    selected = list(clay_data.KINDS) if args.dataset == "all" else [args.dataset]
 
-    for name, path in selected:
+    for name in selected:
         run_benchmark(
             dataset_name=name,
-            dataset_path=path,
+            feature_set=args.feature_set,
             n_splits=args.n_splits,
             group_col=group_col,
             use_loso=args.loso,

@@ -14,7 +14,7 @@ ATTENTION — Script de comparaison / contre-exemple pour le rapport :
 
 Utilisation en ligne de commande :
     python scripts/cv_random_kfold_no_group.py
-    python scripts/cv_random_kfold_no_group.py --n-splits 5 --seed 42
+    python scripts/cv_random_kfold_no_group.py --n-splits 5 --seed 42 --feature-set process+mineralogy
     python scripts/cv_random_kfold_no_group.py --dataset mechanical
 
 Utilisation comme module :
@@ -32,22 +32,19 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import KFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+try:
+    from scripts import data as clay_data
+except ImportError:
+    import data as clay_data
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED_DIR = REPO_ROOT / "research" / "clay-activation-r3" / "processed"
-DATASETS = {
-    "calcination": PROCESSED_DIR / "calcination_dataset.csv",
-    "mechanical": PROCESSED_DIR / "mechanical_dataset.csv",
-}
-
-META_COLS = ["sample_id", "parent_clay_id", "reference"]
-TARGET_COL = "r3_heat_7d_j_per_g"
 
 
 def _rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
@@ -56,18 +53,23 @@ def _rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def load_dataset(
-    path: str | Path,
+    kind: str,
+    feature_set: str = "all",
+    processed_dir: str | Path = PROCESSED_DIR,
+    include_missing_indicators: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarray]:
-    """Charge un dataset modélisation et sépare X, y et les identifiants d'argile.
+    """Charge un dataset via `data.py` et sépare X, y et les identifiants d'argile.
 
     Note : `clay_ids` n'est PAS utilisé pour découper les folds dans ce script ;
     il sert uniquement à mesurer le taux de fuite d'argiles entre train et test.
     """
-    df = pd.read_csv(path)
-    feature_cols = [c for c in df.columns if c not in META_COLS + [TARGET_COL]]
-    X = df[feature_cols].copy()
-    y = df[TARGET_COL].to_numpy(dtype=float)
-    clay_ids = df["parent_clay_id"].astype(str).to_numpy()
+    df = clay_data.load_dataset(processed_dir, kind)
+    cols = clay_data.feature_list(kind, feature_set)
+    if include_missing_indicators:
+        df, cols = clay_data.add_missing_indicators(df, cols)
+    X = df[cols].copy()
+    y = df[clay_data.TARGET].to_numpy(dtype=float)
+    clay_ids = df[clay_data.CLAY].astype(str).to_numpy()
     return df, X, y, clay_ids
 
 
@@ -135,12 +137,12 @@ def get_default_models() -> dict[str, Any]:
     return {
         "Dummy (mean)": DummyRegressor(strategy="mean"),
         "Ridge": Pipeline([
-            ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
+            ("imputer", clay_data.make_imputer()),
             ("scaler", StandardScaler()),
             ("model", Ridge(alpha=10.0)),
         ]),
         "RandomForest": Pipeline([
-            ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
+            ("imputer", clay_data.make_imputer()),
             ("model", RandomForestRegressor(n_estimators=300, random_state=42, n_jobs=-1)),
         ]),
         "HistGradientBoosting": HistGradientBoostingRegressor(
@@ -155,12 +157,12 @@ def get_default_models() -> dict[str, Any]:
 
 def run_benchmark(
     dataset_name: str,
-    dataset_path: Path,
+    feature_set: str = "all",
     n_splits: int = 5,
     random_state: int = 42,
 ) -> pd.DataFrame:
     """Exécute le KFold aléatoire (sans groupement) et quantifie la fuite d'argiles."""
-    df, X, y, clay_ids = load_dataset(dataset_path)
+    df, X, y, clay_ids = load_dataset(kind=dataset_name, feature_set=feature_set)
     n_clays = len(np.unique(clay_ids))
 
     # Calcul préalable du taux de fuite sur ce découpage aléatoire
@@ -172,7 +174,10 @@ def run_benchmark(
     leaked_pct = 100.0 * leaked_rows / len(df)
 
     print("=" * 84)
-    print(f"[CV ALÉATOIRE - SANS GROUPEMENT] Dataset: {dataset_name} ({len(df)} lignes, {n_clays} argiles)")
+    print(
+        f"[CV ALÉATOIRE - SANS GROUPEMENT] Dataset: {dataset_name} | features: {feature_set} "
+        f"({len(df)} lignes, {n_clays} argiles, {X.shape[1]} colonnes)"
+    )
     print(f"Stratégie : KFold(n_splits={n_splits}, shuffle=True, random_state={random_state})")
     print(
         f"Fuite d'argiles mesurée : {leaked_rows}/{len(df)} lignes de test ({leaked_pct:.1f} %) "
@@ -180,7 +185,7 @@ def run_benchmark(
     )
     print("=" * 84)
 
-    marsh_mask = df["parent_clay_id"].astype(str).str.startswith("Marsh-Marsh26_").to_numpy()
+    marsh_mask = df[clay_data.CLAY].astype(str).str.startswith("Marsh-Marsh26_").to_numpy()
     has_marsh = bool(marsh_mask.any())
 
     rows = []
@@ -219,9 +224,15 @@ def main() -> None:
     )
     parser.add_argument(
         "--dataset",
-        choices=["all", "calcination", "mechanical"],
+        choices=["all", *clay_data.KINDS],
         default="all",
         help="Dataset à évaluer (défaut: all).",
+    )
+    parser.add_argument(
+        "--feature-set",
+        choices=list(clay_data.FEATURE_SETS),
+        default="all",
+        help="Jeu de variables défini dans data.py (défaut: all).",
     )
     parser.add_argument(
         "--n-splits",
@@ -237,12 +248,12 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    selected = list(DATASETS.items()) if args.dataset == "all" else [(args.dataset, DATASETS[args.dataset])]
+    selected = list(clay_data.KINDS) if args.dataset == "all" else [args.dataset]
 
-    for name, path in selected:
+    for name in selected:
         run_benchmark(
             dataset_name=name,
-            dataset_path=path,
+            feature_set=args.feature_set,
             n_splits=args.n_splits,
             random_state=args.seed,
         )
