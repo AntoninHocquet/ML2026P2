@@ -1,0 +1,41 @@
+dataset,feature_set,split,model,n_seeds,rmse_mean,rmse_std,mae_mean,r2_mean,n_neg_mean,min_pred_min,delta_vs_ridge_mean,delta_vs_ridge_std,beats_ridge_pct
+calcination,all,grouped,Ridge (default),20,129.297,3.353,97.502,0.656,1.8,-148.867,0.0,0.0,0.0
+calcination,all,grouped,"Ridge (default, clip>=0)",20,127.567,3.054,96.369,0.665,0.0,0.0,-1.731,0.693,100.0
+calcination,all,grouped,RandomForest (default),20,140.085,5.803,99.927,0.596,0.0,139.238,10.787,5.676,0.0
+calcination,all,grouped,HistGradientBoosting (default),20,139.872,5.612,104.599,0.597,0.0,37.771,10.575,4.922,5.0
+calcination,all,grouped,Ridge (tuned),20,131.002,3.67,98.696,0.647,1.65,-208.27,1.705,1.369,5.0
+calcination,all,grouped,RandomForest (tuned),20,141.792,5.119,102.079,0.586,0.0,151.54,12.495,4.241,0.0
+calcination,all,grouped,HistGradientBoosting (tuned),20,140.192,5.846,104.445,0.596,0.0,26.867,10.894,4.686,0.0
+calcination,all,grouped,"Ridge (tuned, clip>=0)",20,128.982,3.284,97.577,0.658,0.0,0.0,-0.315,1.243,60.0
+calcination,all,grouped,"Ridge (tuned, sqrt target)",20,131.404,3.303,98.208,0.645,0.0,9.585,2.106,2.338,20.0
+calcination,all,grouped,"Ridge (tuned, log target)",20,145.317,7.835,107.176,0.565,0.0,54.008,16.02,7.823,0.0
+calcination,all,loso,Ridge (default),1,142.823,,111.153,0.581,2.0,-164.67,0.0,,0.0
+calcination,all,loso,"Ridge (default, clip>=0)",1,140.025,,108.857,0.597,0.0,0.0,-2.798,,100.0
+calcination,all,loso,RandomForest (default),1,144.447,,105.56,0.571,0.0,182.955,1.624,,0.0
+calcination,all,loso,HistGradientBoosting (default),1,154.183,,118.235,0.512,0.0,108.415,11.36,,0.0
+calcination,all,loso,Ridge (tuned),1,143.875,,110.823,0.575,2.0,-43.805,1.051,,0.0
+calcination,all,loso,RandomForest (tuned),1,145.647,,106.307,0.564,0.0,182.955,2.823,,0.0
+calcination,all,loso,HistGradientBoosting (tuned),1,161.07,,120.238,0.467,0.0,108.415,18.246,,0.0
+calcination,all,loso,"Ridge (tuned, clip>=0)",1,144.806,,112.116,0.569,0.0,0.0,1.983,,0.0
+calcination,all,loso,"Ridge (tuned, sqrt target)",1,142.821,,106.723,0.581,0.0,66.376,-0.003,,100.0
+calcination,all,loso,"Ridge (tuned, log target)",1,152.296,,112.505,0.523,0.0,128.835,9.473,,0.0
+mechanical,all,grouped,Ridge (default),20,106.031,5.359,80.593,0.548,0.75,-125.469,0.0,0.0,0.0
+mechanical,all,grouped,"Ridge (default, clip>=0)",20,105.708,5.094,80.334,0.551,0.0,0.0,-0.324,0.519,45.0
+mechanical,all,grouped,RandomForest (default),20,116.711,2.851,90.483,0.453,0.0,121.051,10.679,6.123,5.0
+mechanical,all,grouped,HistGradientBoosting (default),20,120.335,4.724,92.802,0.418,0.0,87.794,14.303,7.807,0.0
+mechanical,all,grouped,Ridge (tuned),20,105.832,5.739,82.078,0.55,0.65,-96.068,-0.199,2.901,55.0
+mechanical,all,grouped,RandomForest (tuned),20,118.209,3.636,91.639,0.439,0.0,121.051,12.178,6.721,5.0
+mechanical,all,grouped,HistGradientBoosting (tuned),20,117.656,3.542,92.099,0.444,0.0,76.011,11.625,6.121,5.0
+mechanical,all,grouped,"Ridge (tuned, clip>=0)",20,106.565,7.18,82.912,0.543,0.0,0.0,0.533,5.078,55.0
+mechanical,all,grouped,"Ridge (tuned, sqrt target)",20,102.438,6.673,78.006,0.577,0.0,44.067,-3.593,4.158,85.0
+mechanical,all,grouped,"Ridge (tuned, log target)",20,103.073,7.355,77.757,0.572,0.0,98.389,-2.958,5.176,85.0
+mechanical,all,loso,Ridge (default),1,105.544,,77.858,0.553,1.0,-17.966,0.0,,0.0
+mechanical,all,loso,"Ridge (default, clip>=0)",1,105.447,,77.731,0.554,0.0,0.0,-0.097,,100.0
+mechanical,all,loso,RandomForest (default),1,145.329,,108.813,0.153,0.0,187.858,39.785,,0.0
+mechanical,all,loso,HistGradientBoosting (default),1,143.738,,112.695,0.171,0.0,129.156,38.194,,0.0
+mechanical,all,loso,Ridge (tuned),1,101.584,,79.004,0.586,1.0,-41.757,-3.96,,100.0
+mechanical,all,loso,RandomForest (tuned),1,145.561,,109.772,0.15,0.0,187.539,40.017,,0.0
+mechanical,all,loso,HistGradientBoosting (tuned),1,140.446,,111.383,0.209,0.0,123.236,34.902,,0.0
+mechanical,all,loso,"Ridge (tuned, clip>=0)",1,99.49,,76.168,0.603,0.0,0.0,-6.054,,100.0
+mechanical,all,loso,"Ridge (tuned, sqrt target)",1,100.139,,74.043,0.598,0.0,71.307,-5.405,,100.0
+mechanical,all,loso,"Ridge (tuned, log target)",1,111.282,,83.916,0.503,0.0,120.016,5.738,,0.0
