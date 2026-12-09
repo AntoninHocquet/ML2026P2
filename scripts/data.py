@@ -1,6 +1,6 @@
 """What this module does:
   - load a final dataset (calcination or mechanical);
-  - add engineered process features (log terms, centred temperature and its square, TEA flag);
+  - add engineered process features (log terms, centred temperature and its square);
   - add missingness indicators for the chosen columns, one per distinct missingness pattern.
 
 Example:
@@ -28,7 +28,7 @@ OXIDES = ["sio2_pct", "al2o3_pct", "fe2o3_pct", "cao_pct", "mgo_pct", "k2o_pct",
 
 PROCESS = {
     "calcination": ["temp_c_centered_100", "temp_c_centered_100_sq", "log_dwell_min"],
-    "mechanical": ["log_milling_time_min", "log_mill_rpm", "log_bpr", "grinding_aid_used"],
+    "mechanical": ["log_milling_time_min", "log_mill_rpm", "log_bpr"],
 }
 
 MISSING_PREFIX = "missing_"
@@ -46,7 +46,6 @@ def add_process_features(df: pd.DataFrame, kind: str) -> pd.DataFrame:
         df["log_milling_time_min"] = np.log(df["milling_time_min"])
         df["log_mill_rpm"] = np.log(df["mill_rpm"])
         df["log_bpr"] = np.log(df["ball_to_powder_ratio"])
-        df["grinding_aid_used"] = (df["grinding_aid_tea_wt_pct"] > 0).astype(float)
     else:
         raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
     return df

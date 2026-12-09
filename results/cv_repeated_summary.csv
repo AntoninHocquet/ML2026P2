@@ -35,39 +35,39 @@ calcination,all,loso,Dummy (mean),1,226.725,,-0.056,3.604,90.228,,0.0
 calcination,all,loso,Ridge,1,136.498,,0.617,3.604,0.0,,0.0
 calcination,all,loso,RandomForest,1,144.447,,0.571,3.604,7.949,,0.0
 calcination,all,loso,HistGradientBoosting,1,154.183,,0.512,3.604,17.685,,0.0
-mechanical,process,grouped,Dummy (mean),20,161.462,2.096,-0.046,0.0,25.729,7.738,0.0
-mechanical,process,grouped,Ridge,20,135.733,6.989,0.259,0.0,0.0,0.0,0.0
-mechanical,process,grouped,RandomForest,20,146.579,6.199,0.137,0.0,10.846,9.15,10.0
-mechanical,process,grouped,HistGradientBoosting,20,154.361,4.866,0.044,0.0,18.628,7.834,0.0
-mechanical,process,random,Dummy (mean),20,158.822,0.558,-0.012,94.366,41.954,1.643,0.0
-mechanical,process,random,Ridge,20,116.867,1.55,0.452,94.366,0.0,0.0,0.0
-mechanical,process,random,RandomForest,20,132.76,4.2,0.292,94.366,15.892,4.104,0.0
-mechanical,process,random,HistGradientBoosting,20,132.284,3.416,0.298,94.366,15.416,3.405,0.0
-mechanical,process,loso,Dummy (mean),1,160.911,,-0.038,14.789,30.784,,0.0
-mechanical,process,loso,Ridge,1,130.127,,0.321,14.789,0.0,,0.0
-mechanical,process,loso,RandomForest,1,145.702,,0.149,14.789,15.575,,0.0
-mechanical,process,loso,HistGradientBoosting,1,158.445,,-0.007,14.789,28.318,,0.0
-mechanical,process+mineralogy,grouped,Dummy (mean),20,161.462,2.096,-0.046,0.0,54.24,7.128,0.0
-mechanical,process+mineralogy,grouped,Ridge,20,107.221,6.104,0.538,0.0,0.0,0.0,0.0
-mechanical,process+mineralogy,grouped,RandomForest,20,125.261,3.992,0.37,0.0,18.039,7.614,0.0
-mechanical,process+mineralogy,grouped,HistGradientBoosting,20,129.978,4.925,0.322,0.0,22.757,7.749,0.0
-mechanical,process+mineralogy,random,Dummy (mean),20,158.822,0.558,-0.012,94.366,67.559,1.419,0.0
-mechanical,process+mineralogy,random,Ridge,20,91.263,1.326,0.666,94.366,0.0,0.0,0.0
-mechanical,process+mineralogy,random,RandomForest,20,102.962,3.204,0.574,94.366,11.699,3.146,0.0
-mechanical,process+mineralogy,random,HistGradientBoosting,20,105.297,3.075,0.555,94.366,14.035,3.458,0.0
-mechanical,process+mineralogy,loso,Dummy (mean),1,160.911,,-0.038,14.789,65.488,,0.0
-mechanical,process+mineralogy,loso,Ridge,1,95.422,,0.635,14.789,0.0,,0.0
-mechanical,process+mineralogy,loso,RandomForest,1,138.633,,0.229,14.789,43.211,,0.0
-mechanical,process+mineralogy,loso,HistGradientBoosting,1,144.408,,0.164,14.789,48.986,,0.0
-mechanical,all,grouped,Dummy (mean),20,161.462,2.096,-0.046,0.0,59.431,6.557,0.0
-mechanical,all,grouped,Ridge,20,102.031,5.31,0.581,0.0,0.0,0.0,0.0
-mechanical,all,grouped,RandomForest,20,116.711,2.851,0.453,0.0,14.68,6.004,0.0
-mechanical,all,grouped,HistGradientBoosting,20,120.335,4.724,0.418,0.0,18.304,7.742,0.0
-mechanical,all,random,Dummy (mean),20,158.822,0.558,-0.012,94.366,72.563,1.85,0.0
-mechanical,all,random,Ridge,20,86.258,1.709,0.701,94.366,0.0,0.0,0.0
-mechanical,all,random,RandomForest,20,100.555,3.361,0.594,94.366,14.296,3.068,0.0
-mechanical,all,random,HistGradientBoosting,20,101.122,3.235,0.59,94.366,14.863,3.305,0.0
-mechanical,all,loso,Dummy (mean),1,160.911,,-0.038,14.789,53.376,,0.0
-mechanical,all,loso,Ridge,1,107.535,,0.536,14.789,0.0,,0.0
-mechanical,all,loso,RandomForest,1,145.329,,0.153,14.789,37.794,,0.0
-mechanical,all,loso,HistGradientBoosting,1,143.738,,0.171,14.789,36.203,,0.0
+mechanical,process,grouped,Dummy (mean),20,161.462,2.096,-0.046,0.0,34.328,4.217,0.0
+mechanical,process,grouped,Ridge,20,127.134,4.492,0.351,0.0,0.0,0.0,0.0
+mechanical,process,grouped,RandomForest,20,145.788,6.57,0.146,0.0,18.655,5.973,0.0
+mechanical,process,grouped,HistGradientBoosting,20,153.563,4.859,0.053,0.0,26.43,5.144,0.0
+mechanical,process,random,Dummy (mean),20,158.822,0.558,-0.012,94.366,40.865,1.528,0.0
+mechanical,process,random,Ridge,20,117.957,1.467,0.442,94.366,0.0,0.0,0.0
+mechanical,process,random,RandomForest,20,131.628,3.932,0.305,94.366,13.671,3.793,0.0
+mechanical,process,random,HistGradientBoosting,20,131.263,3.283,0.309,94.366,13.306,3.404,0.0
+mechanical,process,loso,Dummy (mean),1,160.911,,-0.038,14.789,37.693,,0.0
+mechanical,process,loso,Ridge,1,123.218,,0.391,14.789,0.0,,0.0
+mechanical,process,loso,RandomForest,1,145.221,,0.154,14.789,22.003,,0.0
+mechanical,process,loso,HistGradientBoosting,1,157.006,,0.011,14.789,33.789,,0.0
+mechanical,process+mineralogy,grouped,Dummy (mean),20,161.462,2.096,-0.046,0.0,57.15,4.484,0.0
+mechanical,process+mineralogy,grouped,Ridge,20,104.312,4.047,0.563,0.0,0.0,0.0,0.0
+mechanical,process+mineralogy,grouped,RandomForest,20,125.718,4.557,0.365,0.0,21.406,6.159,0.0
+mechanical,process+mineralogy,grouped,HistGradientBoosting,20,129.871,5.129,0.323,0.0,25.56,6.505,0.0
+mechanical,process+mineralogy,random,Dummy (mean),20,158.822,0.558,-0.012,94.366,67.734,1.471,0.0
+mechanical,process+mineralogy,random,Ridge,20,91.088,1.365,0.667,94.366,0.0,0.0,0.0
+mechanical,process+mineralogy,random,RandomForest,20,102.923,3.311,0.575,94.366,11.835,3.295,0.0
+mechanical,process+mineralogy,random,HistGradientBoosting,20,105.229,3.176,0.556,94.366,14.141,3.552,0.0
+mechanical,process+mineralogy,loso,Dummy (mean),1,160.911,,-0.038,14.789,65.15,,0.0
+mechanical,process+mineralogy,loso,Ridge,1,95.76,,0.632,14.789,0.0,,0.0
+mechanical,process+mineralogy,loso,RandomForest,1,139.147,,0.224,14.789,43.386,,0.0
+mechanical,process+mineralogy,loso,HistGradientBoosting,1,141.077,,0.202,14.789,45.317,,0.0
+mechanical,all,grouped,Dummy (mean),20,161.462,2.096,-0.046,0.0,60.223,5.659,0.0
+mechanical,all,grouped,Ridge,20,101.238,4.66,0.588,0.0,0.0,0.0,0.0
+mechanical,all,grouped,RandomForest,20,116.739,2.716,0.453,0.0,15.5,5.265,0.0
+mechanical,all,grouped,HistGradientBoosting,20,120.174,4.877,0.42,0.0,18.935,7.648,0.0
+mechanical,all,random,Dummy (mean),20,158.822,0.558,-0.012,94.366,72.57,1.808,0.0
+mechanical,all,random,Ridge,20,86.252,1.648,0.702,94.366,0.0,0.0,0.0
+mechanical,all,random,RandomForest,20,100.576,3.417,0.594,94.366,14.324,3.094,0.0
+mechanical,all,random,HistGradientBoosting,20,101.009,3.347,0.59,94.366,14.757,3.346,0.0
+mechanical,all,loso,Dummy (mean),1,160.911,,-0.038,14.789,52.398,,0.0
+mechanical,all,loso,Ridge,1,108.513,,0.528,14.789,0.0,,0.0
+mechanical,all,loso,RandomForest,1,144.435,,0.163,14.789,35.922,,0.0
+mechanical,all,loso,HistGradientBoosting,1,144.821,,0.159,14.789,36.309,,0.0

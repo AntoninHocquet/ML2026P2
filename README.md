@@ -42,7 +42,7 @@ Missing counts are given as calcination / milling (out of 111 / 142 rows). "—"
 | `milling_time_min` | milling | Milling duration (min) | Feature (process) | — / 0 | — |
 | `mill_rpm` | milling | Mill rotation speed (rpm); the most important milling feature | Feature (process) | — / 5 | Left empty |
 | `ball_to_powder_ratio` | milling | Ball-to-powder mass ratio (–) | Feature (process) | — / 11 | Left empty |
-| `grinding_aid_tea_wt_pct` | milling | Triethanolamine grinding aid (wt%) | Feature (process) | — / 0 | 0 when no grinding aid is reported (Plusquellec and Muzenda used TEA) |
+| `grinding_aid_tea_wt_pct` | milling | Triethanolamine grinding aid (wt%) | **Not a feature**: only 15 / 142 rows are non-zero (3 clays; 11 rows are one dose series on a single clay), and adding it changes the grouped-CV error by less than 1 J/g | — / 0 | 0 when no grinding aid is reported (Plusquellec and Muzenda used TEA) |
 | `r3_heat_7d_j_per_g` | both | **Target**: cumulative R³ heat at 7 days, 40 °C (J per g of activated clay), ASTM C1897 / RILEM / EN 17979 method A | **Target** | 0 / 0 | — |
 
 ### Missing values: rules
@@ -63,7 +63,6 @@ These columns are **not in the CSVs**: `load_dataset()` and `add_missing_indicat
 | `log_milling_time_min` | milling | ln(`milling_time_min`) | Milling energy ≈ rpm³ × BPR × time (Burgio et al. 1991); in logs each exponent becomes a coefficient |
 | `log_mill_rpm` | milling | ln(`mill_rpm`) | idem |
 | `log_bpr` | milling | ln(`ball_to_powder_ratio`) | idem |
-| `grinding_aid_used` | milling | 1 if `grinding_aid_tea_wt_pct` > 0, else 0 | The TEA dose varies within a single series, so a linear dose term extrapolates badly. Only 15 / 142 rows (3 clays, Plusquellec and Muzenda) are 1 |
 | `missing_<cols>` | both | 1 if the value is missing, else 0; one column per distinct missingness pattern (e.g. `missing_illite_mica_pct+quartz_pct`) | Lets a linear model use the fact that a measurement was not reported; identical patterns share one column to avoid exact collinearity |
 
 Feature sets (`feature_list(kind, feature_set)`): `process` (process terms only), `process+mineralogy` (+ kaolinite, illite/mica, quartz, calcite), `all` (+ oxides and LOI).
