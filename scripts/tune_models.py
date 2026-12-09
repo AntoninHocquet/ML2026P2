@@ -9,6 +9,7 @@ Outputs in results/:
   - tuning_raw.csv          one row per (dataset, feature_set, split, seed, model)
   - tuning_summary.csv      mean / std metrics, negative-prediction counts, paired delta vs default Ridge
   - tuning_best_params.csv  hyperparameters selected on each outer fold
+With --missing-indicators (ablation), the files get the suffix _with_indicators.
 
 Usage:
     python scripts/tune_models.py
@@ -198,7 +199,7 @@ def _evaluate_fold(seed, fold_idx, train, test, X, y, groups):
     return seed, fold_idx, test, preds, param_rows
 
 
-def run(datasets, feature_sets, splits, n_repeats, n_jobs):
+def run(datasets, feature_sets, splits, n_repeats, n_jobs, missing_indicators=False):
     model_names = list(get_candidates().keys())
     all_rows = []
     all_params = []
@@ -206,7 +207,7 @@ def run(datasets, feature_sets, splits, n_repeats, n_jobs):
     for kind in datasets:
         base = clay_data.load_dataset(DATA_DIR, kind)
         for fs in feature_sets:
-            df, cols = clay_data.add_missing_indicators(base, clay_data.feature_list(kind, fs))
+            df, cols = clay_data.build_features(base, kind, fs, missing_indicators)
             X, y = df[cols], df[clay_data.TARGET].to_numpy()
             groups = df[clay_data.CLAY].astype(str).to_numpy()
             sources = df[clay_data.SOURCE].astype(str).to_numpy()
@@ -286,14 +287,18 @@ def main():
     p.add_argument("--n-repeats", type=int, default=20)
     p.add_argument("--n-jobs", type=int, default=-1)
     p.add_argument("--out-dir", type=Path, default=REPO_ROOT / "results")
+    p.add_argument("--missing-indicators", action="store_true",
+                   help="add missingness indicators (ablation; off by default)")
     args = p.parse_args()
 
-    raw, best_params = run(args.datasets, args.feature_sets, args.splits, args.n_repeats, args.n_jobs)
+    raw, best_params = run(args.datasets, args.feature_sets, args.splits, args.n_repeats, args.n_jobs,
+                           args.missing_indicators)
     summary = summarise(raw)
+    suffix = "_with_indicators" if args.missing_indicators else ""
     args.out_dir.mkdir(exist_ok=True)
-    raw.to_csv(args.out_dir / "tuning_raw.csv", index=False)
-    summary.to_csv(args.out_dir / "tuning_summary.csv", index=False)
-    best_params.to_csv(args.out_dir / "tuning_best_params.csv", index=False)
+    raw.to_csv(args.out_dir / f"tuning_raw{suffix}.csv", index=False)
+    summary.to_csv(args.out_dir / f"tuning_summary{suffix}.csv", index=False)
+    best_params.to_csv(args.out_dir / f"tuning_best_params{suffix}.csv", index=False)
 
     cols = [
         "dataset", "split", "model", "rmse_mean", "rmse_std",

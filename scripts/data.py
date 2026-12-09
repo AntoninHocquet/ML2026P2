@@ -1,7 +1,8 @@
 """What this module does:
   - load a final dataset (calcination or mechanical);
   - add engineered process features (log terms, centred temperature and its square);
-  - add missingness indicators for the chosen columns, one per distinct missingness pattern.
+  - optionally add missingness indicators, one per distinct missingness pattern
+    (off by default: they encode the source rather than the clay, see README).
 
 Example:
     from data import load_dataset, feature_list, add_missing_indicators, make_imputer, TARGET
@@ -83,6 +84,20 @@ def add_missing_indicators(df: pd.DataFrame, cols: list[str]) -> tuple[pd.DataFr
         df[MISSING_PREFIX + label] = df[group[0]].isna().astype(float)
         names.append(MISSING_PREFIX + label)
     return df, cols + names
+
+
+def build_features(df: pd.DataFrame, kind: str, feature_set: str,
+                   missing_indicators: bool = False) -> tuple[pd.DataFrame, list[str]]:
+    """Feature columns for `kind` and `feature_set`.
+
+    Missingness indicators are off by default: in grouped CV they lower the milling
+    error but raise it on unseen sources (leave-one-source-out), and they raise the
+    calcination error on every seed, i.e. they mostly identify the source.
+    """
+    cols = feature_list(kind, feature_set)
+    if missing_indicators:
+        return add_missing_indicators(df, cols)
+    return df, cols
 
 
 def load_dataset(processed_dir, kind: str) -> pd.DataFrame:

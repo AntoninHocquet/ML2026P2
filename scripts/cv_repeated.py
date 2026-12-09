@@ -11,10 +11,12 @@ Splits:
 
 Outputs in results/: cv_repeated_raw.csv (one row per run) and
 cv_repeated_summary.csv (mean / std over seeds, paired comparison to Ridge).
+With --missing-indicators (ablation), the files get the suffix _with_indicators.
 
 Usage:
     python scripts/cv_repeated.py
     python scripts/cv_repeated.py --datasets calcination --feature-sets all --n-repeats 50
+    python scripts/cv_repeated.py --missing-indicators
 """
 
 import argparse
@@ -72,13 +74,13 @@ def evaluate(model, X, y, groups, folds):
     }
 
 
-def run(datasets, feature_sets, splits, n_repeats):
+def run(datasets, feature_sets, splits, n_repeats, missing_indicators=False):
     models = get_default_models()
     rows = []
     for kind in datasets:
         base = clay_data.load_dataset(DATA_DIR, kind)
         for fs in feature_sets:
-            df, cols = clay_data.add_missing_indicators(base, clay_data.feature_list(kind, fs))
+            df, cols = clay_data.build_features(base, kind, fs, missing_indicators)
             X, y = df[cols], df[clay_data.TARGET].to_numpy()
             groups = df[clay_data.CLAY].astype(str).to_numpy()
             sources = df[clay_data.SOURCE].astype(str).to_numpy()
@@ -117,13 +119,16 @@ def main():
     p.add_argument("--splits", nargs="+", default=list(SPLITS))
     p.add_argument("--n-repeats", type=int, default=20)
     p.add_argument("--out-dir", type=Path, default=REPO_ROOT / "results")
+    p.add_argument("--missing-indicators", action="store_true",
+                   help="add missingness indicators (ablation; off by default)")
     args = p.parse_args()
 
-    raw = run(args.datasets, args.feature_sets, args.splits, args.n_repeats)
+    raw = run(args.datasets, args.feature_sets, args.splits, args.n_repeats, args.missing_indicators)
     summary = summarise(raw)
+    suffix = "_with_indicators" if args.missing_indicators else ""
     args.out_dir.mkdir(exist_ok=True)
-    raw.to_csv(args.out_dir / "cv_repeated_raw.csv", index=False)
-    summary.to_csv(args.out_dir / "cv_repeated_summary.csv", index=False)
+    raw.to_csv(args.out_dir / f"cv_repeated_raw{suffix}.csv", index=False)
+    summary.to_csv(args.out_dir / f"cv_repeated_summary{suffix}.csv", index=False)
     print(summary.round(1).to_string(index=False))
 
 
