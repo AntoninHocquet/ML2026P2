@@ -1,0 +1,11 @@
+dataset,alpha,n_seeds,rmse_mean,rmse_std
+calcination,1,20,125.544,3.606
+calcination,3,20,123.392,3.076
+calcination,10,20,121.929,2.39
+calcination,30,20,128.41,2.118
+calcination,100,20,149.895,1.705
+mechanical,1,20,125.204,20.832
+mechanical,3,20,114.163,12.504
+mechanical,10,20,107.821,9.193
+mechanical,30,20,112.073,6.007
+mechanical,100,20,129.085,3.364

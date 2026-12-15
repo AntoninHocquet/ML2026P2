@@ -14,7 +14,7 @@ Two ready-to-use tables, one per activation route. Each row is **one activated s
 | [`data/mechanical_dataset.csv`](data/mechanical_dataset.csv) | 142 | 28 | 17 | Laboratory planetary ball milling (Retsch PM100/PM400, Fritsch P6), clay milled alone. |
 | [`data/datapoint_sources.csv`](data/datapoint_sources.csv) | 38 | — | 27 | List of sources: `dataset`, `reference` (author, year), `url` (DOI or link). Linked to the datasets by `reference`. |
 
-Every column of the raw compilation that is not used, and why (with numbers), is explained in [`notebooks/excluded_columns.ipynb`](notebooks/excluded_columns.ipynb). The raw compilation and build script are in the git history (tag `pre-cleanup`).
+Every column of the raw compilation that is not used, and why (with numbers), is explained in [`notebooks/excluded_columns.ipynb`](notebooks/excluded_columns.ipynb). The raw compilation and build script are in the git history (commit `53ac9da`).
 
 ### Columns
 
@@ -42,13 +42,13 @@ Missing counts are given as calcination / milling (out of 111 / 142 rows). "—"
 | `milling_time_min` | milling | Milling duration (min) | Feature (process) | — / 0 | — |
 | `mill_rpm` | milling | Mill rotation speed (rpm); the most important milling feature | Feature (process) | — / 5 | Left empty |
 | `ball_to_powder_ratio` | milling | Ball-to-powder mass ratio (–) | Feature (process) | — / 11 | Left empty |
-| `grinding_aid_tea_wt_pct` | milling | Triethanolamine grinding aid (wt%) | **Not a feature**: only 15 / 142 rows are non-zero (3 clays; 11 rows are one dose series on a single clay), and adding it changes the grouped-CV error by less than 1 J/g | — / 0 | 0 when no grinding aid is reported (Plusquellec and Muzenda used TEA) |
+| `grinding_aid_tea_wt_pct` | milling | Triethanolamine grinding aid (wt%) | **Not a feature**: only 15 / 142 rows are non-zero (3 clays; 11 rows are one dose series on a single clay), and adding it as a 0/1 flag does not lower the grouped-CV error (+2.9 J/g with ridge) | — / 0 | 0 when no grinding aid is reported (Plusquellec and Muzenda used TEA) |
 | `r3_heat_7d_j_per_g` | both | **Target**: cumulative R³ heat at 7 days, 40 °C (J per g of activated clay), ASTM C1897 / RILEM / EN 17979 method A | **Target** | 0 / 0 | — |
 
 ### Missing values: rules
 
 - **A 0 is written only when the absence is known**: a mineral not detected in a complete mineralogy, kaolinite in a pure 2:1 mineral, no grinding aid. Oxides and process settings are never set to 0.
-- **Everything else is left empty** (= not measured). Recommended model: `HistGradientBoostingRegressor`, which handles missing values natively. For models that cannot (random forest, linear models), impute with the **median of the training fold only**, inside the cross-validation. Missingness indicators are off by default (see [Model features](#model-features-computed-in-scriptsdatapy)). Do not impute with statistics computed on the whole table (leakage), and do not use a global mean for minerals (missing values come from whole sources or clay types).
+- **Everything else is left empty** (= not measured). Recommended model: **ridge** with a square-root target (`scripts/models.py`), which has the lowest error for both routes (see [Results](#-results)). Ridge and random forest cannot handle missing values: impute with the **median of the training fold only**, inside the cross-validation. `HistGradientBoostingRegressor` handles missing values natively. Missingness indicators are off by default (see [Model features](#model-features-computed-in-scriptsdatapy)). Do not impute with statistics computed on the whole table (leakage), and do not use a global mean for minerals (missing values come from whole sources or clay types).
 - **Known gap**: 48 milling rows (Marsh 2026 clays "K", "Mt" and "F") have no composition at all; it is not published (paper or Zenodo).
 
 ### Model features (computed in `scripts/data.py`)
@@ -71,7 +71,48 @@ Feature sets (`feature_list(kind, feature_set)`): `process` (process terms only)
 
 ### How to validate
 
-Always split by `parent_clay_id` (e.g. `GroupKFold`), so that the same clay never appears in both training and test. Baselines (RMSE of predicting the mean): 222 J/g for calcination, 159 J/g for milling.
+Always split by `parent_clay_id` (e.g. `GroupKFold`), so that the same clay never appears in both training and test. One split is too noisy to rank models, so repeat it over several seeds (`scripts/cv_repeated.py`). Baselines (grouped-CV RMSE of predicting the mean, 20 seeds): 225 J/g for calcination, 161 J/g for milling.
+
+---
+
+## 📈 Results
+
+Grouped-CV RMSE in J/g, all features, mean ± std over 20 seeds (`results/cv_repeated_summary.csv`):
+
+| Model | Calcination | Milling |
+| :--- | :---: | :---: |
+| Mean baseline | 224.9 ± 2.5 | 161.5 ± 2.1 |
+| **Ridge** (square-root target, α = 10) | **121.9 ± 2.4** | **107.8 ± 9.2** |
+| Random forest | 139.8 ± 5.8 | 116.0 ± 2.7 |
+| Histogram gradient boosting | 139.9 ± 5.6 | 120.2 ± 4.9 |
+
+Ridge is the best model on every seed for calcination, and on 16 of 20 seeds for milling.
+
+---
+
+## ▶️ How to reproduce
+
+Python 3.12 or later, from a full clone of the repository (`notebooks/excluded_columns.ipynb` reads the raw compilation from the git history):
+
+```bash
+pip install -r requirements.txt
+python scripts/cv_repeated.py                        # main benchmark and feature ablation (about 10 min on 2 cores)
+python scripts/cv_repeated.py --missing-indicators   # missingness-indicator ablation
+python scripts/tune_models.py                        # nested tuning (much longer)
+python scripts/alpha_sweep.py                        # sensitivity of ridge to alpha
+python scripts/make_figs.py                          # figures of the report, written to figs/
+```
+
+| File | Content |
+| :--- | :--- |
+| `scripts/data.py` | Loads the datasets, computes the features |
+| `scripts/models.py` | The four models compared |
+| `scripts/cv_repeated.py` | Grouped, random and leave-one-source-out CV → `results/cv_repeated_*.csv` |
+| `scripts/tune_models.py` | Nested grouped tuning and target transforms → `results/tuning_*.csv`. There, `Ridge (default)` is ridge **without** the square-root target; the final model corresponds to `Ridge (tuned, sqrt target)` with α fixed to 10 |
+| `scripts/alpha_sweep.py` | Ridge RMSE for α in {1, 3, 10, 30, 100} → `results/alpha_sweep.csv` |
+| `scripts/make_figs.py` | Report figures → `figs/`, and the descriptive numbers quoted in the text |
+| `notebooks/r3_reactivity_modeling.ipynb` | Data exploration and out-of-fold predictions on one split |
+| `notebooks/excluded_columns.ipynb` | Why some raw columns are not used |
 
 ---
 
