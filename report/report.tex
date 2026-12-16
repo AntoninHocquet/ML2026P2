@@ -1,0 +1,281 @@
+\documentclass[10pt,conference,compsocconf]{IEEEtran}
+\usepackage[fontsize=9.4pt]{fontsize}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{multirow}
+\graphicspath{{figs/}}
+\usepackage{float}
+
+\begin{document}
+\title{Predicting the Pozzolanic Reactivity of Calcined and Milled Clays:\\
+Ridge Regression Beats Random Forest and Histogram Gradient Boosting}
+
+\author{
+  Antonin Hocquet, Ivan Pouly, David Attias\\
+  \textit{Hosted by the Laboratory of Construction Materials (LMC), EPFL}
+}
+
+\maketitle
+
+\begin{abstract}
+Activated clays can replace part of the clinker in cement and cut its CO$_2$ footprint, but whether a given clay is reactive enough is only known after activation and an R$^3$ calorimetry test. We compiled 253 R$^3$ measurements from 27 publications (111 calcined samples from 79 clays, 142 milled samples from 28 clays) and compared the performances of a mean predictor, a ridge regression, a random forest and a histogram gradient boosting. All models are evaluated by 5-fold cross-validation grouped by raw clay and repeated over 20 seeds. With process settings, mineralogy and oxide composition, ridge regression reaches an RMSE of 122\,J/g on calcination (mean baseline 225\,J/g) and 108\,J/g on milling (baseline 161\,J/g). Its RMSE is 18\,J/g lower than that of random forest and histogram gradient boosting on every seed for calcination, and 8--12\,J/g lower on 80--85\% of the seeds for milling. Clay composition, not process settings, carries most of the predictable signal. Cross-validation without grouping raw clay overestimates milling accuracy by 20\,J/g because samples of the same clay leak across folds.
+\end{abstract}
+
+\section{Introduction}
+
+Cement production emits about 8\% of human production of CO$_2$, mostly from clinker~\cite{scrivener2018eco}. Kaolinitic clays, once activated, can replace a large share of clinker~\cite{scrivener2018lc3}. Two activation routes exist: \emph{calcination} (heating at 600--900\,$^\circ$C) and \emph{mechanical activation} (high-energy ball milling). The standard test to measure the reactivity of the resulting material is the R$^3$ test (``rapid, relevant and reliable'')~\cite{li2018r3,astmc1897}: the total heat released during 7 days at 40\,$^\circ$C by the activated clay, a supplementary cementitious material (SCM), mixed with portlandite and limestone, in J per gram of SCM. Each test requires activating the clay and a week of measurement.
+
+\textbf{Problem.} Given a raw clay composition and a treatment applied to it (i.e. the various settings of the milling or heating, whether it is activated by calcination or mechanically), what is the 7-day R$^3$ heat. The two treatment processes have totally different process inputs, so they are modeled independently.
+%The relevant generalization is to \emph{new clays}: a model that interpolates between temperatures of a clay already in the training set is of little use to a lab screening a new deposit.
+
+\textbf{Contributions.} (i) A consolidated dataset of R$^3$ measurements with documented missing-value rules, (ii) a cross-validation protocol that prevents having the same clay in the training and testing datasets, (iii) evidence that, on our relatively small dataset (111 rows in the calcination case and 142 in the milling one)  ridge regression outperforms tree ensembles, and that composition, not process, explains most of the variance, (iv) a quantification of the optimism of row-level and the pessimism of leave-one-source-out validation.
+
+
+
+\section{Data}
+\label{sec:data}
+
+We used LLMs to find papers containing data useful to our problem. The sources of our data are available in \texttt{data/datapoint\_sources.csv} in our repository (see Reproducibility).
+
+Each row is an activated sample, i.e.\ a raw clay treated under one set of process conditions, so a raw clay can appear on multiple rows. We have two separate datasets: one for the clays activated by calcination, one for those activated by milling. We use \texttt{parent\_clay\_id} to group the raw clays together in cross-validation, such that the same clay doesn't appear in both the training and the validation set. The calcination table has 111 rows (79 clays, 21 sources), the milling table has 142 rows (28 clays, 17 sources). Targets range from 37 to 969\,J/g (calcination, mean 405) and 72 to 737\,J/g (milling, mean 364). Twenty-one clays appear in both tables.
+
+Three kinds of samples were left out. Flash calcination and cooling in a reducing atmosphere produce a different material from furnace calcination with a dwell, so their R$^3$ heats are not comparable with ours. Combined mechano-thermal activation gives only 17 R$^3$ values on about six clays, too few to fit a model. A secondary compilation (125 rows) does not give the primary source of each row, so its values could not be checked against the original papers or deduplicated against ours.
+
+We excluded columns that contained too many missing values by imputing them with their median and rerunning the grouped CV with and without those columns. Each exclusion was tested by adding the column to the full feature set and re-running the grouped CV with ridge (20 seeds) and, as a check, HGB (5 seeds). No excluded column improves HGB by more than 2 J/g, so the exclusions do not explain the gap between ridge and the tree ensembles. (\texttt{notebooks/excluded\_columns.ipynb}).
+
+Minor phases (smectite, mixed illite/smectite, chlorite, dolomite, feldspar, other minerals, amorphous content, total clay) and TiO$_2$ are measured for few clays (1 to 10 of the 28 milled clays).
+
+The particle size after activation ($D_{50}$) is measured on the activated powder, so it is not available when deciding whether and how to activate a clay.
+
+The specific milling energy is reported for only 3 clays, all from a single source, too few to learn from.
+
+The triethanolamine grinding aid is used in only 15 of the 142 milling rows, on 3 clays, and 11 of these rows are a single dose series (0.02--2\,weight\%) on one clay. Its effect cannot be learned from so few clays and would mostly identify one source. Adding it as a 0/1 flag changes the grouped-CV error by less than 1\,J/g, so it is not used.
+
+About a third of the R³ values (86 of 253) were read from figures rather than tables. We keep them since the reading error (roughly 5–30 J/g) is small compared with the model error (100–130 J/g).
+
+\textbf{Features.} \emph{Mineralogy}: kaolinite, illite/mica, quartz and calcite (weight \%). \emph{Oxides}: SiO$_2$, Al$_2$O$_3$, Fe$_2$O$_3$, CaO, MgO, K$_2$O, Na$_2$O and loss on ignition. \emph{Process}: temperature and dwell time (calcination), milling time, rotation speed and ball-to-powder ratio (BPR).
+
+Missing values reflect unreported measurements. They are structured and frequent, since whole publications did not report a given measurement. Complete mineralogy is available for 53/111 calcination rows and 51/142 milling rows, 48 milling rows (three clays of one study) have no composition at all. A 0 is written only when absence is known or can be safely assumed (mineral not detected in a mineralogy summing to at least $\ge 94\%$, kaolinite in a pure 2:1 reference mineral such as illite, no grinding aid mentioned in the paper). Rows without a calcination temperature are removed.
+
+Fig.~\ref{fig:eda} shows that process settings alone explain little of the target: at 800\,$^\circ$C the R$^3$ heat spans 65--969\,J/g, and after 60\,min of milling 97--727\,J/g, depending on the clay.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{eda}
+  \vspace{-6mm}
+  \caption{R$^3$ heat against the main process setting of each route.}
+  \label{fig:eda}
+  \vspace{-3mm}
+\end{figure}
+
+\section{Methods}
+
+\subsection{Feature engineering}
+\begin{itemize}
+\item \emph{Calcination}: $t=(T-800)/100$ and $t^2$. We add the feature squared here, because R$^3$ is highest when the temperature is around $800^\circ$ so the dependancy is not only linear. For the dwell time, we use $\ln(\text{dwell})$ due to the heavy tail.
+\item \emph{Milling}: $\ln(\text{time})$, $\ln(\text{rpm})$, $\ln(\text{BPR})$. Milling energy scales approximately as $\text{rpm}^3\times\text{BPR}\times\text{time}$~\cite{burgio1991}, which becomes linear in logs.
+\end{itemize}
+Three nested feature sets are compared: \emph{process} (3 columns), \emph{+mineralogy} (+4 columns) and \emph{+oxides/LOI} (+8 columns).
+
+\subsection{Models}
+We compare four regression models implemented using
+scikit-learn~\cite{pedregosa2011sklearn}. All hyperparameters are fixed
+before comparing across the models. We denote the training fold by $\mathcal{T}$,
+the feature vector of sample $i$ by $x_i$, and its target by $y_i$.
+
+\subsubsection{Mean baseline}
+This is the most naive model we consider: we predict the $R^3$ simply by the 
+sample mean observed over the training dataset. It is a good reference for evaluating how much predictive information each feature contributes.
+
+\subsubsection{Ridge regression}
+Heuristically, Ridge regression may be thought of an alternative to usual Ordinary Least Squares regression, with the difference we not only penalize errors but also the size of the coefficients of regression $\beta$, in an attempt to reduce overfitting, which is of particular importance in this case given the possible dramatic effects of overestimating a $R^3$ coefficient.
+We fit a Ridge regression that predicts the square root of the target as a linear function of the standardized features, the square root keeps
+predictions non-negative. For each feature, we replace missing values
+with its training-fold median, then standardize the feature (make the feature vector mean zero and with unit sample variance).
+Let $z_i$ denote the resulting feature vector. We estimate the
+intercept $b$ and coefficients $\beta$ as minimizers of the loss function
+\begin{equation}
+  (\hat{b},\hat{\beta})
+  = \arg\min_{b,\beta}
+  \left\{
+    \sum_{i\in\mathcal{T}} \big(\sqrt{y_i}-b-z_i^\top\beta\big)^2
+    + \alpha\|\beta\|_2^2
+  \right\},
+\end{equation}
+with $\alpha=10$, the parameter that indicates how much do we want to penalize the size of the regressors. The prediction is
+$\hat y=\max(\hat b+z^\top\hat\beta,\,0)^2$.
+
+\subsubsection{Random forest}
+Assume you wanted to predict the output via a decision tree procedure, given the output variable lives in a continuous space we will allow ourselves a broader set of actions to predict the output, and this sequence (and its output) would constitute what we call a regression tree. The Random Forest (RF) algorithm builds on probabilistic methods to apply this idea: given our training fold, we will draw $B=300$ "bootstrap samples" (simply samples drawn uniformly at random with replacement), compute the output given by each regression tree, and average their results. Regarding technicalities for the implementation, we replace missing data for a given feature by their respective median value computed over the training fold, and call this newly created features matrix $\tilde{x}$. Let $T_b$ the prediction of the tree $b$. The RF estimate is
+\begin{equation}
+  \hat{f}_{\mathrm{RF}}(\tilde{x})
+  = \frac{1}{B}\sum_{b=1}^{B} T_b(\tilde{x}).
+\end{equation}
+We use the default settings for tree depth and feature selection.
+Each tree can grow without a preset depth limit, and all features
+are eligible at each split.
+
+\subsubsection{Histogram gradient boosting}
+Histogram gradient boosting (HGB) builds a model by fitting trees sequentially (for squared-error loss): Let $F_0$ be the training-fold mean. At iteration $m$, a regression tree
+$h_m$ is fitted to the current residuals, and the prediction is updated
+according to
+\begin{align}
+  r_{im} &= y_i - F_{m-1}(x_i), \qquad i\in\mathcal{T}, \\
+  F_m(x) &= F_{m-1}(x) + \eta h_m(x).
+\end{align}
+We use a learning rate of $\eta=0.05$ and up to 200 iterations.
+Each tree has a maximum depth of 4 and at least 8 samples per leaf.
+HGB groups feature values into bins when searching for splits and
+handles missing values directly.
+
+For ridge and RF, all preprocessing steps are fitted within a
+scikit-learn \texttt{Pipeline} on each training fold and then applied
+to the corresponding held-out samples.
+
+\subsection{Evaluation protocol}
+\textbf{Grouped CV (main protocol).} We use a 5-fold grouped CV. The same clay can appear on several rows since a row describes the composition and the process. For each clay (and thus each composition) we define \texttt{parent\_clay\_id}. Thus two rows with the same \texttt{parent\_clay\_id} correspond to the same clay but the processes are different. Therefore to avoid data leakage we group the CV by \texttt{parent\_clay\_id} so that the same clay cannot appear both in the test and the train set. Since the number of rows for the same clay varies widely (from 1 to 16), we shuffle the groups and assign the next randomly chosen \texttt{parent\_clay\_id} to the fold with the fewest rows.
+
+\textbf{Model evaluation.} The dataset is relatively small, thus we repeat over 20 seeds and report the mean and standard deviation across seeds, otherwise the results would be very unstable (per-fold RMSE varies by 20--35\,J/g), see Results. For each seed every model is evaluated on the same folds to allow paired comparison with Ridge. We use the following pooled out-of-fold RMSE as our ranking metric:
+\begin{equation*}
+\mathrm{RMSE}_{\mathrm{pooled}}=\Big(\tfrac{1}{N}\textstyle\sum_{i=1}^{N}\big(y_i-\hat y_i^{\mathrm{OOF}}\big)^2\Big)^{1/2},
+\end{equation*}
+where $\hat y_i^{\mathrm{OOF}}$ is the $i$-th out-of-fold prediction, i.e. the prediction obtained by the model trained on the folds that do not contain the row $i$.
+
+\textbf{Avoiding data leakage.} To make sure no information is shared between test set and training set, we fit median imputation and feature standardization on the training folds of each split. Hyperparameters are fixed, as a check, they are also tuned by nested CV, with an inner repeated 5-fold CV grouped by \texttt{parent\_clay\_id} inside each training fold.
+
+\textbf{Two reference protocols.} We consider two other protocols for the CV. For the classical random 5-fold CV, it happens that the same clay appears both in the test set and training set with different process conditions, which yields artificially optimistic scores. The second one, the \emph{Leave-one-source-out} (LOSO) CV, measures how well the model is doing on a new lab/source. It consists of defining one fold per source and each time training on all the remaining ones (21 folds in calcination and 17 in milling). This method still suffers from residual clay leakage across sources (3.6\% of calcination rows, 14.8\% of milling rows).
+
+
+\section{Results}
+
+\begin{table}[H]
+  \centering
+  \caption{Prediction RMSE (J/g) on R$^3$ using all features.}
+  \label{tab:main}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{llcccc}
+    \toprule
+    Route & Model & Grouped & Win & Random & LOSO \\
+    \midrule
+    \multirow{4}{*}{Calc.}
+      & Mean  & 224.9$\pm$2.5 & 0\%  & 222.8 & 226.7 \\
+      & Ridge & \textbf{121.9$\pm$2.4} & -- & \textbf{120.6} & \textbf{124.4} \\
+      & RF    & 139.8$\pm$5.8 & 0\%  & 142.6 & 144.4 \\
+      & HGB   & 139.9$\pm$5.6 & 0\%  & 157.1 & 154.2 \\
+    \midrule
+    \multirow{4}{*}{Mill.}
+      & Mean  & 161.5$\pm$2.1 & 0\%  & 158.8 & 160.9 \\
+      & Ridge & \textbf{107.8$\pm$9.2} & -- & \textbf{88.3} & \textbf{106.9} \\
+      & RF    & 116.0$\pm$2.7 & 20\% & 100.5 & 139.3 \\
+      & HGB   & 120.2$\pm$4.9 & 15\% & 101.0 & 144.8 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \parbox{\columnwidth}{\footnotesize
+    Grouped: mean\,$\pm$\,std over 20 seeds, Random: mean over 20 seeds, LOSO: mean over all possibilities.
+    Win: share of seeds where the model beats ridge on the same folds.
+  }
+  \vspace{-3mm}
+\end{table}
+
+\textbf{Main observations (Table~\ref{tab:main}).} For both calcination and milling, ridge gives the smallest RMSE in any CV configuration. Compared to the mean baseline, it is better by 46\% on calcination (225$\to$122\,J/g, $R^2=0.69$) and by 33\% on milling (161$\to$108\,J/g, $R^2=0.53$) for the grouped CV. On calcination, its RMSE is 17.9\,J/g lower than that of RF and HGB, on every seed. On milling, it is lower by 8.2\,J/g (RF) and 12.4\,J/g (HGB) on average, on 80\% and 85\% of the seeds: the ranking is clear for calcination and only probable for milling, where the ridge RMSE varies most across seeds (std 9.2\,J/g).
+
+\textbf{A single split is not enough.} On milling, the ridge RMSE ranges from 96 to 130\,J/g across the 20 seeds, and RF ranks first on 4 of them: a single split could have crowned RF by chance. On calcination, ridge ranks first on all 20 seeds. This is why we repeat the split over 20 seeds.
+
+\textbf{Feature ablation (Fig.~\ref{fig:ablation}).} In calcination, process characteristics alone just marginally beat the mean (ridge 223.6, HGB 215.3\,J/g). With mineralogy, we eliminate 66\,J/g from ridge RMSE, and with oxides/LOI another 36\,J/g. In milling, process characteristics already have an advantage (ridge 130.0\,J/g), mineralogy brings ridge down to 108.1\,J/g, and oxides add nothing (107.8\,J/g). Tree ensembles only show superior performance under the worst condition of features (calcination and process only, 80--95\% of seeds), when the non-monotonic relation between temperature and outcome has to be captured independent of the features' composition. In calcination and mineralogy only, the three models are tied (RF and HGB beat ridge on 40\% and 55\% of seeds), and with the full composition ridge is better on every calcination seed.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{ablation}
+  \vspace{-6mm}
+  \caption{Grouped-CV RMSE (mean\,$\pm$\,std over 20 seeds) for the three nested feature sets.}
+  \label{fig:ablation}
+  \vspace{-3mm}
+\end{figure}
+
+\textbf{Data leakage.} Row-level CV guarantees that the training set contains at least one row of the same clay  for 94\% of the milling test rows, leading to an RMSE decrease from 107.8 to 88.3\,J/g (optimism of 20\,J/g). Row-level CV does not affect significantly the calcination (one row per clay on average, 40\% of the test rows were leaked). Under LOSO, ridge accuracy decreases by 2.5\,J/g on calcination and by zero on milling, while for RF and HGB it is 23--25\,J/g lower for milling due to learning of laboratory-specific features by the tree ensembles.
+
+\textbf{Missingness indicators.} When we add one 0/1 indicator per missingness pattern, it lowers the milling ridge RMSE (107.8$\to$101.2\,J/g, 95\% of seeds) but it increases it on unseen sources (LOSO 106.9$\to$108.5\,J/g), and increases the calcination RMSE on every seed (121.9$\to$129.7\,J/g, LOSO 124.4$\to$136.5\,J/g). We leave the indicators out since they mostly identify the source and not the clay.
+
+\textbf{Hyperparameters.} Over the grouped seeds, the ridge RMSE is lowest at $\alpha=10$ among $\{1,3,10,30,100\}$ for both routes, choosing $\alpha$ by nested CV gives 122.8 and 108.7\,J/g, so the fixed $\alpha$ is not optimistic. Nested tuning of RF and HGB does not close the gap (141.2 and 140.2\,J/g on calcination, 117.6 and 117.9\,J/g on milling).
+
+\textbf{Interpretation.} 
+For some of the ridge coefficients, we can relate their signs
+to results from the literature on clay reactivity.
+
+In the case of calcination, we observe that the coefficient
+associated with $t^2$ is negative, which is consistent with
+the existence of an optimal calcination temperature.
+The coefficients associated with kaolinite and Al$_2$O$_3$
+are positive, whereas those associated with quartz and
+K$_2$O are negative. This can be explained in part by the
+higher reactivity of calcined kaolinite compared to minerals
+such as illite and quartz.
+
+In the case of milling, we observe positive coefficients for
+$\ln(\text{rpm})$, $\ln(\text{time})$ and $\ln(\text{BPR})$,
+the three features entering the expression of milling energy.
+As for calcination, the coefficients associated with
+kaolinite and Al$_2$O$_3$ are positive, while those associated
+with illite/mica and loss on ignition are negative.
+
+\textbf{Errors (Fig.~\ref{fig:parity}).} We observe that the
+prediction errors tend to be larger for the most and least
+reactive clays. Indeed, the model tends to underestimate the
+reactivity of the former and overestimate that of the latter.
+Although the transformation of the target guarantees
+non-negative predictions, we still obtain values below
+50\,J/g for an average of 0.4 samples per seed in the case
+of calcination and 0.8 in the case of milling. For the latter,
+we inspected some of these samples and found that their
+actual $R^3$ heat ranged from 180 to 385\,J/g.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{parity}
+  \vspace{-6mm}
+  \caption{Out-of-fold ridge predictions (all features, grouped CV, seed 0) against measured R$^3$ heat.}
+  \label{fig:parity}
+  \vspace{-3mm}
+\end{figure}
+
+\section{Discussion}
+
+\textbf{Why ridge wins.} The datasets are pretty small with just 79 and 28 clays. Some features are missing as well. The terms we engineered already carry the main physical trends though like temperature curvature during calcination and the log scaling for milling energy. So the linear model lines up with the right form and does not need many parameters. Tree models instead split on the medians that got filled in for random forest or on missingness patterns in the boosted version. They also latch onto things that are just specific to each source. Nested tuning across groups did not really close the gap for those models. Adding missingness flags made the out of source results worse because the missing parts mostly flag the publication rather than the clay itself. It feels like that part gets overlooked sometimes. Trees only beat the ridge approach when the physics is left out like using raw temperature without the composition details. That leaves some questions on how far this carries.
+
+\textbf{Practical accuracy.} An RMSE of 122\,J/g in calcination (target range 37--969\,J/g) and 108\,J/g in milling (72--737\,J/g) is adequate for ranking clays (low, medium, high reactivity), but not for substituting the experimental test at its threshold.
+
+\textbf{Limitations.} (i) The absence of composition is the major problem here: 48 milling records (34\%) have no composition information at all (three clays from one source). (ii) Milling and calcination are modelled separately, and the second question in LMC modelling (mill or calcine for the given clay?) remains unanswered, 21 clays common for both tables make the paired analysis of the two processes a natural follow-up step. (iii) Although the square-root target transformation guarantees positive physical predictions, extrapolation into unknown territory in terms of both composition and process is difficult due to the small sample size.
+
+\section{Summary}
+
+On a compilation of 253 R$^3$ measurements, a ridge regression on process features and clay composition predicts the reactivity of unseen clays with an RMSE of 122\,J/g (calcination) and 108\,J/g (milling), 46\% and 33\% below the mean baseline, better than random forests and gradient boosting on every split for calcination, on most splits for milling, and by a wide margin on unseen publications. Clay composition carries most of the signal, and clay-grouped, repeated validation is necessary: row-level CV and single splits both give misleading conclusions on this kind of data.
+
+\section*{Reproducibility}
+{\sloppy Code and data: \url{https://github.com/AntoninHocquet/ML2026P2}.
+Running \texttt{scripts/cv\_repeated.py} regenerates all numbers of Table~\ref{tab:main} and Fig.~\ref{fig:ablation}, \texttt{scripts/tune\_models.py}, the nested tuning, \texttt{scripts/make\_figs.py}, the figures.\par}
+
+\clearpage
+\section*{Ethical Risks}
+
+\textbf{Risk.} First and foremost, important errors in $R^3$ estimations could lead to dramatic consequences, as the produce concrete may not have the desired strength, putting individuals at risk. Fortunately, strength measurements are still mandatory, preventing this issue in most cases. Second, as another motivation for this project was reducing carbon emissions, one should consider the case where the model assigns a R$^3$ prediction below the real one, in which case one could wrongly discard a perfectly good clay deposit and resort to import another one, resulting in both ecological negative impact and economical loss. Similarly, a prediction too high might lead one to underestimate its CO2 production, or bias them wrongly in their choice of clay.
+
+\textbf{Evaluation.} We measured the error on clays never seen in training (grouped CV) and on publications never seen in training (LOSO), which is the realistic use case. We also checked implausible outputs: the square-root target rules out negative heats, but ridge predicts less than 50\,J/g for under 1\% of rows. The data come from 27 publications concentrated on a few laboratories and clay types, so clays from under-studied regions are out of distribution.
+
+\textbf{Mitigation.} We report errors under the most realistic split rather than the optimistic row-level one (which would understate the error by 20\,J/g for milling), and document the coverage of the training data and the missing-value rules in the repository. Predictions should be used as a screening aid, never as a substitute for testing. We did not implement calibrated uncertainty intervals or an out-of-distribution flag, this is the main barrier to safe use and the first improvement we recommend.
+
+\bibliographystyle{IEEEtran}
+\bibliography{literature}
+
+\appendix
+\section*{Use of AI Tools}
+We used LLMs to find research papers with data pertinent for us, to help us debug our code and to test models on our dataset faster.
+
+We also used it to help us familiarize with the materials issues from this domain, to clean and organize the dataset, to generate the pictures in this rapport.
+
+
+\end{document}
