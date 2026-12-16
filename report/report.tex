@@ -1,5 +1,5 @@
 \documentclass[10pt,conference,compsocconf]{IEEEtran}
-\usepackage[fontsize=9.4pt]{fontsize}
+\usepackage[fontsize=9.35pt]{fontsize}
 
 \usepackage[hidelinks]{hyperref}
 \usepackage{graphicx}
@@ -8,6 +8,8 @@
 \usepackage{multirow}
 \graphicspath{{figs/}}
 \usepackage{float}
+\usepackage{cite}
+\usepackage{xurl}
 
 \begin{document}
 \title{Predicting the Pozzolanic Reactivity of Calcined and Milled Clays:\\
@@ -29,7 +31,6 @@ Activated clays can replace part of the clinker in cement and cut its CO$_2$ foo
 Cement production emits about 8\% of human production of CO$_2$, mostly from clinker~\cite{scrivener2018eco}. Kaolinitic clays, once activated, can replace a large share of clinker~\cite{scrivener2018lc3}. Two activation routes exist: \emph{calcination} (heating at 600--900\,$^\circ$C) and \emph{mechanical activation} (high-energy ball milling). The standard test to measure the reactivity of the resulting material is the R$^3$ test (``rapid, relevant and reliable'')~\cite{li2018r3,astmc1897}: the total heat released during 7 days at 40\,$^\circ$C by the activated clay, a supplementary cementitious material (SCM), mixed with portlandite and limestone, in J per gram of SCM. Each test requires activating the clay and a week of measurement.
 
 \textbf{Problem.} Given a raw clay composition and a treatment applied to it (i.e. the various settings of the milling or heating, whether it is activated by calcination or mechanically), what is the 7-day R$^3$ heat. The two treatment processes have totally different process inputs, so they are modeled independently.
-%The relevant generalization is to \emph{new clays}: a model that interpolates between temperatures of a clay already in the training set is of little use to a lab screening a new deposit.
 
 \textbf{Contributions.} (i) A consolidated dataset of R$^3$ measurements with documented missing-value rules, (ii) a cross-validation protocol that prevents having the same clay in the training and testing datasets, (iii) evidence that, on our relatively small dataset (111 rows in the calcination case and 142 in the milling one)  ridge regression outperforms tree ensembles, and that composition drives calcination accuracy while both process and mineralogy matter for milling, (iv) a quantification of the optimism of row-level and the pessimism of leave-one-source-out validation.
 
@@ -38,7 +39,7 @@ Cement production emits about 8\% of human production of CO$_2$, mostly from cli
 \section{Data}
 \label{sec:data}
 
-We used LLMs to find papers containing data useful to our problem. The sources of our data are available in \texttt{data/datapoint\_sources.csv} in our repository (see Reproducibility).
+Our host laboratory (LMC) supplied a spreadsheet~\cite{lmc2026compilation} compiling published measurements, which gives the R$^3$ value of 167 of our 253 rows. We collected the other 86 from the literature, using LLMs to find papers. The data come from 27 publications~\cite{alvarez2025mechanothermal,avci2026quarry,callender2026intergrinding,cipriano2026energy,dhandapani2023london,koufany2025correlation,koutsouradi2024thesis,marcogibert2026halloysite,marsh2023beyond,marsh2024metakaolinites,marsh2024montmorillonite,marsh2026milling,manosa2024lc3,manosa2024muscovitic,manosa2024doe,manosa2025ternary,muller2026pilot,muzenda2025kaolins,panzer2024strength,plusquellec2023refinement,ruckes2026common,tole2026lowpurity,vallina2026muscovite,xu2026mechanothermal,zeidler2026grinding,zhao2025r3,zunino2024overcalcination}, the reference list states who supplied each one.
 
 Each row is an activated sample, i.e.\ a raw clay treated under one set of process conditions, so a raw clay can appear on multiple rows. We have two separate datasets: one for the clays activated by calcination, one for those activated by milling. We use \texttt{parent\_clay\_id} to group the raw clays together in cross-validation, such that the same clay doesn't appear in both the training and the validation set. The calcination table has 111 rows (79 clays, 21 sources), the milling table has 142 rows (28 clays, 17 sources). Targets range from 37 to 969\,J/g (calcination, mean 405) and 72 to 737\,J/g (milling, mean 364). Twenty-one clays appear in both tables.
 
@@ -52,7 +53,7 @@ The particle size after activation ($D_{50}$) is measured on the activated powde
 
 The specific milling energy is reported for only 3 clays, all from a single source, too few to learn from.
 
-The triethanolamine grinding aid is used in only 15 of the 142 milling rows, on 3 clays, and 11 of these rows are a single dose series (0.02--2\,weight\%) on one clay. Its effect cannot be learned from so few clays and would mostly identify one source. Adding it as a 0/1 flag changes the grouped-CV error by less than 1\,J/g, so it is not used.
+The triethanolamine grinding aid is used in only 15 of the 142 milling rows, on 3 clays, and 11 of these rows are a single dose series (0.02--2\,weight\%) on one clay. Its effect cannot be learned from so few clays and would mostly identify one source. Adding it as a 0/1 flag does not lower the grouped-CV RMSE ($+2.9$\,J/g for ridge, $+0.5$\,J/g for HGB), so it is not used.
 
 About a third of the R³ values (86 of 253) were read from figures rather than tables. We keep them since the reading error (roughly 5–30 J/g) is small compared with the model error (100–130 J/g).
 
@@ -151,7 +152,7 @@ where $\hat y_i^{\mathrm{OOF}}$ is the $i$-th out-of-fold prediction, i.e. the p
 
 \section{Results}
 
-\begin{table}[H]
+\begin{table}[t]
   \centering
   \caption{Prediction RMSE (J/g) on R$^3$ using all features.}
   \label{tab:main}
@@ -231,8 +232,8 @@ Although the transformation of the target guarantees
 non-negative predictions, we still obtain values below
 50\,J/g for an average of 0.4 samples per seed in the case
 of calcination and 0.8 in the case of milling. For the latter,
-we inspected some of these samples and found that their
-actual $R^3$ heat ranged from 180 to 385\,J/g.
+these predictions concern only two clays, whose measured
+$R^3$ heat on the affected rows ranges from 72 to 385\,J/g.
 
 \begin{figure}[H]
   \centering

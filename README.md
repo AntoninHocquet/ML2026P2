@@ -14,7 +14,24 @@ Two ready-to-use tables, one per activation route. Each row is **one activated s
 | [`data/mechanical_dataset.csv`](data/mechanical_dataset.csv) | 142 | 28 | 17 | Laboratory planetary ball milling (Retsch PM100/PM400, Fritsch P6), clay milled alone. |
 | [`data/datapoint_sources.csv`](data/datapoint_sources.csv) | 38 | — | 27 | List of sources: `dataset`, `reference` (author, year), `url` (DOI or link). Linked to the datasets by `reference`. |
 
-Every column of the raw compilation that is not used, and why (with numbers), is explained in [`notebooks/excluded_columns.ipynb`](notebooks/excluded_columns.ipynb). The raw compilation and build script are in the git history (commit `53ac9da`).
+### Where the data come from
+
+The starting point is a spreadsheet supplied by our host laboratory, the **Laboratory of Construction Materials (LMC, EPFL)**: `TA_MCA_MTA_R3_XRF_QXRD_20261111.xlsx`. It is a compilation of **published** R³, XRF and QXRD measurements, so the original publications are cited as the source of each value.
+
+| Origin of the R³ value | Calcination | Milling | Total |
+| :--- | :---: | :---: | :---: |
+| Supplied by LMC (spreadsheet) | 81 | 86 | 167 |
+| Collected by the authors from the literature | 30 | 56 | 86 |
+| **Total** | **111** | **142** | **253** |
+
+Values collected by the authors:
+
+- **Calcination (30 rows)**: Zunino & Scrivener 2024 (12), Koutsouradi 2024 (9), Panzer et al. 2024 (8), Marsh et al. 2023 (1).
+- **Milling (56 rows)**: Marsh et al. 2026 (46 of its 48 rows), Mañosa et al. 2024, Applied Clay Science (5 of its 12 rows), Mañosa et al. 2024, Materials (5 rows: listed in the spreadsheet without an R³ value).
+
+All the other rows come from the spreadsheet, with the same R³ values. Not used from the spreadsheet: rows without an R³ value, the mechano-thermal (MTA) sheet, the Bahhou 2026 secondary compilation (125 rows), 6 Martirena-Hernandez & Duverger 2026 rows (calcination temperature not reported) and 6 Callender 2026 rows (clay co-milled with glass or sodium silicate). The compilation that gathers the spreadsheet rows and our additions, with all the original columns, is [`data/raw/r3_unified_dataset.csv`](data/raw/r3_unified_dataset.csv) (268 rows, 15 of them not used in the final tables). The report's reference list states who supplied the values of each publication.
+
+Every column of the raw compilation that is not used, and why (with numbers), is explained in [`notebooks/excluded_columns.ipynb`](notebooks/excluded_columns.ipynb). The notebook reads the raw compilation from [`data/raw/r3_unified_dataset.csv`](data/raw/r3_unified_dataset.csv).
 
 ### Columns
 
@@ -92,7 +109,7 @@ Ridge is the best model on every seed for calcination, and on 16 of 20 seeds for
 
 ## ▶️ How to reproduce
 
-Python 3.12 or later, from a full clone of the repository (`notebooks/excluded_columns.ipynb` reads the raw compilation from the git history):
+Python 3.12 or later, from the root of the repository:
 
 ```bash
 pip install -r requirements.txt
