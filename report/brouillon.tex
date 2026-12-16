@@ -1,0 +1,47 @@
+\subsubsection{Random forest}
+Assume you wanted to predict the output via a decision tree procedure, given the output variable lives in a continuous space we will allow ourselves a broader set of actions to predict the output, and this sequence (and its output) would constitute what we call a regression tree. The Random Forest (RF) algorithm builds on probabilistic methods to apply this idea: given our training fold, we will draw $B=300$ "bootstrap samples" (simply samples drawn uniformly at random with replacement), compute the output given by each regression tree, and average their results. Regarding technicalities for the implementation, we replace missing data for a given feature by their respective median value computed over the training fold, and call this newly created features matrix $\tilde{x}$. Let $T_b$ the prediction of the tree $b$. The RF estimate is
+\begin{equation}
+  \hat{f}_{\mathrm{RF}}(\tilde{x})
+  = \frac{1}{B}\sum_{b=1}^{B} T_b(\tilde{x}).
+\end{equation}
+We use the default settings for tree depth and feature selection.
+Each tree can grow without a preset depth limit, and all features
+are eligible at each split.
+
+\subsubsection{Histogram gradient boosting}
+Histogram gradient boosting (HGB) builds an additive model by fitting
+trees sequentially. Under squared-error loss, the initial prediction
+$F_0$ is the training-fold mean. At iteration $m$, a regression tree
+$h_m$ is fitted to the current residuals, and the prediction is updated
+according to
+\begin{align}
+  r_{im} &= y_i - F_{m-1}(x_i), \qquad i\in\mathcal{T}, \\
+  F_m(x) &= F_{m-1}(x) + \eta h_m(x).
+\end{align}
+We use a learning rate of $\eta=0.05$ and up to 200 iterations.
+Each tree has a maximum depth of 4 and at least 8 samples per leaf.
+HGB groups feature values into bins when searching for splits and
+handles missing values directly.
+
+For ridge and RF, all preprocessing steps are fitted within a
+scikit-learn \texttt{Pipeline} on each training fold and then applied
+to the corresponding held-out samples.
+
+
+
+
+#
+%%% originals
+
+\subsubsection{Random forest}
+The random forest (RF) averages the predictions of $B=300$ "regression
+trees", each fitted to a bootstrap sample of the training fold. Let
+$\tilde{x}$ denote a feature vector after training-fold median
+imputation and $T_b$ the prediction of tree $b$. The forest predicts
+\begin{equation}
+  \hat{f}_{\mathrm{RF}}(\tilde{x})
+  = \frac{1}{B}\sum_{b=1}^{B} T_b(\tilde{x}).
+\end{equation}
+We use the default settings for tree depth and feature selection.
+Each tree can grow without a preset depth limit, and all features
+are eligible at each split.
